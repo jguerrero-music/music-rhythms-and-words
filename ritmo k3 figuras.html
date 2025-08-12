@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rhythm Match — K4 (Quarter & Eighth)</title>
+  <style>
+    :root{
+      --bg:#E9F5EC; --card:#ffffff; --accent:#4CAF50; --muted:#4E6B58; --shadow: 0 6px 18px rgba(15,23,42,0.08);
+    }
+    *{box-sizing:border-box}
+    body{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; background:url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?fit=crop&w=1600&q=80') center/cover no-repeat fixed; color:#0f172a;}
+    .overlay{background:rgba(255,255,255,0.7);min-height:100vh;}
+    .app{max-width:980px;margin:0 auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px;background:var(--card);padding:12px;border-radius:12px;box-shadow:var(--shadow)}
+    h1{font-size:1.6rem;margin:0;color:var(--accent)}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+
+    .board{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:20px}
+    .cards{background:var(--card);padding:16px;border-radius:14px;box-shadow:var(--shadow)}
+    .word-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .word{background:linear-gradient(180deg,#fff,#f6fbf7);border-radius:10px;padding:8px;text-align:center;cursor:pointer;box-shadow:0 6px 12px rgba(2,6,23,0.06);user-select:none}
+    .word img{width:100%;height:80px;object-fit:contain;margin-bottom:8px}
+    .word .term{font-weight:700;font-size:1.1rem;color:var(--accent)}
+    .word .hint{font-size:0.85rem;color:var(--muted);margin-top:4px}
+
+    .panel{background:var(--card);padding:16px;border-radius:14px;box-shadow:var(--shadow);}
+    .targets{display:flex;flex-direction:column;gap:12px}
+    .target{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:2px dashed rgba(15,23,42,0.06);min-height:70px;background:linear-gradient(180deg,#fff,#f6fbf7)}
+    .target .label{flex:1}
+    .target .notes{display:flex;gap:8px;align-items:center}
+    .note{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}
+    .note svg{width:100%;height:100%}
+    .match-list{margin-top:12px}
+    .match-item{display:flex;justify-content:space-between;padding:6px 8px;border-radius:8px}
+
+    .controls{display:flex;gap:8px;margin-top:12px}
+    button.btn{background:var(--accent);color:#fff;border:none;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(15,23,42,0.06);color:var(--muted)}
+
+    footer{margin-top:14px;font-size:0.9rem;color:var(--muted)}
+    .pulse{animation:notePulse 420ms ease-out}
+    @keyframes notePulse{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.05)}100%{transform:translateY(0) scale(1)}}
+    @media (max-width:880px){.board{grid-template-columns:1fr;}.word-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<div class="overlay">
+  <div class="app">
+    <header>
+      <div>
+        <h1>Rhythm Match — Quarter & Eighth (K4)</h1>
+        <p class="lead">Tap a word to hear it, then drag it to the correct rhythm: quarter (one steady beat) or pair of eighths (two quick sounds).</p>
+      </div>
+    </header>
+
+    <main class="board">
+      <section class="cards" aria-label="Word cards">
+        <h2 style="font-size:1.05rem;margin:0 0 8px">Words</h2>
+        <div class="word-grid" id="wordGrid"></div>
+        <div class="controls">
+          <button class="btn" id="shuffleBtn">Shuffle</button>
+          <button class="ghost" id="showAnswers">Show answers</button>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Targets">
+        <h2 style="margin:0 0 10px">Match to rhythm</h2>
+        <div class="targets">
+          <div class="target" data-target="quarter" id="targetQuarter">
+            <div class="label"><strong>Quarter note (one sound)</strong></div>
+            <div class="notes">
+              <div class="note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="17" r="3" fill="#0F172A"/><rect x="9.8" y="3" width="1.6" height="11" rx="0.8" fill="#0F172A"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="target" data-target="eighth" id="targetEighth">
+            <div class="label"><strong>Pair of eighth notes (two quick sounds)</strong></div>
+            <div class="notes">
+              <div class="note">
+                <svg viewBox="0 0 32 24" aria-hidden="true"><circle cx="7" cy="17" r="3" fill="#0F172A"/><circle cx="17" cy="17" r="3" fill="#0F172A"/><path d="M10 6v8" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/><path d="M20 6v8" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/><path d="M10 6c6 0 8-2 10-2" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="match-list" id="matchList"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="checkBtn">Check answers</button>
+          <button class="ghost" id="resetBtn">Reset</button>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const WORDS = [
+        {word:'cat', type:'quarter', img:'https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg'},
+        {word:'dog', type:'quarter', img:'https://upload.wikimedia.org/wikipedia/commons/6/6e/Golde33443.jpg'},
+        {word:'sun', type:'quarter', img:'https://upload.wikimedia.org/wikipedia/commons/4/4c/Sun_symbol.svg'},
+        {word:'ball', type:'quarter', img:'https://upload.wikimedia.org/wikipedia/commons/7/7a/Basketball.png'},
+        {word:'happy', type:'eighth', img:'https://upload.wikimedia.org/wikipedia/commons/0/0b/Smiley_face.png'},
+        {word:'puppy', type:'eighth', img:'https://upload.wikimedia.org/wikipedia/commons/0/0e/Puppy_on_Couch.jpg'},
+        {word:'apple', type:'eighth', img:'https://upload.wikimedia.org/wikipedia/commons/1/15/Red_Apple.jpg'},
+        {word:'rabbit', type:'eighth', img:'https://upload.wikimedia.org/wikipedia/commons/f/f0/Oryctolagus_cuniculus_Rcdo.jpg'}
+      ];
+
+      let shuffled = [];
+      const wordGrid = document.getElementById('wordGrid');
+      const matchList = document.getElementById('matchList');
+      const targetQuarter = document.getElementById('targetQuarter');
+      const targetEighth = document.getElementById('targetEighth');
+
+      function speak(text){
+        if (!('speechSynthesis' in window)) return;
+        const ut = new SpeechSynthesisUtterance(text);
+        ut.lang = 'en-US';
+        ut.rate = 0.95;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(ut);
+      }
+
+      function shuffleArr(a){
+        const arr = a.slice();
+        for(let i=arr.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          [arr[i],arr[j]]=[arr[j],arr[i]];
+        }
+        return arr;
+      }
+
+      function renderWords(){
+        wordGrid.innerHTML = '';
+        shuffled.forEach((w,idx)=>{
+          const btn = document.createElement('button');
+          btn.className = 'word';
+          btn.type = 'button';
+          btn.draggable = true;
+          btn.dataset.type = w.type;
+          btn.dataset.word = w.word;
+          btn.innerHTML = `<img src="${w.img}" alt="${w.word}"><div class="term">${w.word}</div>`;
+          btn.addEventListener('click', ()=>speak(w.word));
+          btn.addEventListener('dragstart', e=>{
+            e.dataTransfer.setData('text/plain', JSON.stringify({word:w.word,type:w.type}));
+          });
+          wordGrid.appendChild(btn);
+        });
+      }
+
+      [targetQuarter,targetEighth].forEach(t=>{
+        t.addEventListener('dragover',e=>e.preventDefault());
+        t.addEventListener('drop',e=>{
+          e.preventDefault();
+          const obj = JSON.parse(e.dataTransfer.getData('text/plain'));
+          addMatch(obj.word, obj.type, t.dataset.target);
+        });
+      });
+
+      function addMatch(word,type,target){
+        const div = document.createElement('div');
+        div.className = 'match-item';
+        div.dataset.word = word;
+        div.dataset.type = type;
+        div.dataset.target = target;
+        div.innerHTML = `<div>${word}</div><div>${target}</div>`;
+        matchList.appendChild(div);
+      }
+
+      document.getElementById('shuffleBtn').addEventListener('click', ()=>{init(true)});
+      document.getElementById('resetBtn').addEventListener('click', ()=>{matchList.innerHTML='';});
+      document.getElementById('checkBtn').addEventListener('click', ()=>{
+        const items = document.querySelectorAll('.match-item');
+        let correct = 0;
+        items.forEach(it=>{if (it.dataset.type === it.dataset.target) correct++;});
+        alert(`You got ${correct} out of ${items.length} correct.`);
+      });
+      document.getElementById('showAnswers').addEventListener('click', ()=>{
+        matchList.innerHTML = '';
+        shuffled.forEach(w=>addMatch(w.word,w.type,w.type));
+      });
+
+      function init(shuffle=false){
+        shuffled = shuffle ? shuffleArr(WORDS) : WORDS.slice();
+        renderWords();
+        matchList.innerHTML = '';
+      }
+
+      init(true);
+    </script>
+  </div>
+</div>
+</body>
+</html>
